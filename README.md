@@ -32,6 +32,10 @@ orquestados por un agente con *tool calling* que cita la política del banco ant
 
 ---
 
+<div align="center">
+<img src="docs/assets/flujo-entrenamiento.svg" alt="Animación del diseño objetivo: los datos pasan por partición temporal, pipeline, entrenamiento y evaluación con MLflow, y el modelo se publica como release para la app" width="100%"/>
+</div>
+
 > [!NOTE]
 > **Proyecto en construcción, documentado con honestidad.** TallyGuard es el proyecto final del
 > **Samsung Innovation Campus** (IA), con entrega el **26 de enero de 2027**. Cada fila de este README
@@ -60,7 +64,7 @@ auditable.
 
 ```mermaid
 flowchart LR
-    U([Analista]) --> UI[Demo web<br/>Hugging Face Spaces · opcional]
+    U([Analista]) --> UI[Página web Next.js<br/>repo TallyGuard]
     UI --> API[FastAPI<br/>API REST]
     API --> AG{{Agente LangGraph<br/>tool calling + guardrails}}
 
@@ -82,6 +86,34 @@ flowchart LR
         EL
     end
 ```
+
+### Qué hace este repo
+
+Este repo **solo entrena y publica modelos**. La app (web, API, agente) está en
+[`TallyGuard`](https://github.com/ChildishTitan90/TallyGuard) y descarga el release `modelo-vX`.
+Más diagramas (modelos que salen, CI y releases) en [`docs/arquitectura.md`](docs/arquitectura.md).
+
+```mermaid
+flowchart LR
+    D[(data/sample<br/>data/raw)] --> S[Partición temporal]
+    S --> P[Pipeline sin fuga]
+    P --> E[Entrenar]
+    E --> V["evaluar()"]
+    V --> M[(MLflow)]
+    E --> A[models/<br/>.joblib + model_card.json]
+    A --> R[[Release modelo-vX]]
+    R --> APP[Repo TallyGuard]
+```
+
+### Así se pretende que funcione
+
+> [!CAUTION]
+> **Maqueta.** El GIF muestra el flujo de trabajo objetivo. Los comandos son ilustrativos y no
+> hay métricas reales: se llenan con la corrida real.
+
+<div align="center">
+<img src="docs/assets/demo-maqueta.gif" alt="Maqueta de terminal: se entrena con la muestra, se evalúa, se registra en MLflow, se crea el tag modelo-v0 y la app descarga el modelo" width="85%"/>
+</div>
 
 **Principios de arquitectura**
 
