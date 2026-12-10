@@ -331,6 +331,7 @@ Proyecto en equipo desarrollado como proyecto final del
 |---|---|
 | Víctor Antonio Hernández Paredes | [ChildishTitan90](https://github.com/ChildishTitan90) |
 | Apolo | [OscarrGv](https://github.com/OscarrGv) |
+| Gustavo | [gossbosther](https://github.com/gossbosther) |
 
 **Datos:** [IEEE-CIS Fraud Detection](https://www.kaggle.com/competitions/ieee-fraud-detection)
 (Vesta Corporation e IEEE Computational Intelligence Society, vía Kaggle) y Lending Club Loan Data
