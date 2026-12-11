@@ -71,7 +71,7 @@ flowchart LR
     AG -->|"evaluar_riesgo_fraude()"| F[Modelo de fraude<br/>IEEE-CIS]
     AG -->|"evaluar_solicitud_credito()"| PD[Modelo PD<br/>Lending Club]
     AG -->|"simular_contraoferta_credito()"| EL[Motor de pérdida esperada<br/>PD × LGD × monto]
-    AG -->|"consultar_politica_bancaria()"| RAG[(PostgreSQL + pgvector<br/>políticas del banco)]
+    AG -->|"consultar_politica_bancaria()"| RAG[(PostgreSQL + pgvector<br/>búsqueda híbrida + reranker)]
 
     PD --> EL
     F --> X[SHAP<br/>explicaciones]
@@ -144,7 +144,7 @@ flowchart LR
 | **Explicabilidad** | SHAP global y por predicción | Planeado |
 | **MLOps** | Seguimiento de experimentos y registro de modelos con MLflow | Planeado |
 | **Agente** | Agente en LangGraph con 4 herramientas tipadas | Planeado |
-| | RAG sobre políticas con pgvector y cita de documento, página y versión | Planeado |
+| | RAG sobre políticas: búsqueda híbrida (texto completo + pgvector), reranker, RAG agéntico y cita obligatoria de regla y versión. Vive en el repo [TallyGuard](https://github.com/ChildishTitan90/TallyGuard/blob/main/docs/rag.md) | Planeado |
 | | Set de evaluación: el agente nunca inventa montos ni probabilidades | Planeado |
 | **Ingeniería** | Pruebas con `pytest` | Planeado |
 | | CI en GitHub Actions con `ruff` + `pytest` | Planeado |
