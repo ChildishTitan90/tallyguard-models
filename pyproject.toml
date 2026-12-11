@@ -4,6 +4,14 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "joblib>=1.6.0",
+    "numpy>=2.5.5",
     "pandas>=3.1.1",
     "scikit-learn>=1.9.1",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.6.7",
+    "matplotlib>=3.11.2",
 ]
