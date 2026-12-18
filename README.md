@@ -68,7 +68,7 @@ flowchart LR
     UI --> API[FastAPI<br/>API REST]
     API --> AG{{Agente LangGraph<br/>tool calling + guardrails}}
 
-    AG -->|"evaluar_riesgo_fraude()"| F[Modelo de fraude<br/>IEEE-CIS]
+    AG -->|"evaluar_riesgo_fraude()"| F[Modelo de fraude<br/>E32]
     AG -->|"evaluar_solicitud_credito()"| PD[Modelo PD<br/>Lending Club]
     AG -->|"simular_contraoferta_credito()"| EL[Motor de pérdida esperada<br/>PD × LGD × monto]
     AG -->|"consultar_politica_bancaria()"| RAG[(PostgreSQL + pgvector<br/>búsqueda híbrida + reranker)]
@@ -121,7 +121,7 @@ flowchart LR
 |---|---|
 | Dominios separados | Fraude y crédito nunca comparten tabla ni modelo. Cada uno se registra en MLflow con sus métricas, parámetros y metadatos. |
 | Sin fuga de datos | Todo preprocesamiento (imputación, escalado, IQR) vive dentro de un `Pipeline` y se ajusta solo en los *folds* de entrenamiento. |
-| Validación temporal | En fraude, la partición respeta el orden del tiempo (`TransactionDT`); no se mezclan transacciones futuras en el entrenamiento. |
+| Validación temporal | En fraude, la partición respeta el orden del tiempo (`transaction_datetime`); no se mezclan transacciones futuras en el entrenamiento. |
 | El LLM no inventa números | Las herramientas devuelven valores tipados; el agente solo puede repetirlos. Un set de evaluación lo verifica. |
 | Política como fuente de verdad | Los umbrales de aprobación viven en el documento de políticas, no en el *prompt*. |
 
@@ -131,13 +131,14 @@ flowchart LR
 |---|---|:---:|
 | **Entorno** | Python 3.12 con `uv` y `uv.lock` reproducible | Hecho |
 | | Estructura de carpetas `data/ models/ notebooks/ src/ tests/` | Hecho |
-| | Guía de descarga de IEEE-CIS en `data/raw/` | Hecho |
-| **Fraude** | EDA del dataset IEEE-CIS | Planeado |
-| | Partición temporal y pipeline sin fuga de datos | Planeado |
-| | Modelos del curso: Regresión logística, Árbol, KNN, SVC, Random Forest | Planeado |
-| | **LightGBM** como baseline fuerte de referencia | Planeado |
-| | Umbral de decisión elegido por costo (fraude perdido vs. cliente bloqueado) | Planeado |
-| | Búsqueda de hiperparámetros con Optuna | Planeado · opcional |
+| **Fraude** | EDA del dataset de transacciones 2026 | Hecho |
+| | Partición temporal (ene–ago, sep–oct, nov–dic) y pipeline sin fuga de datos | Hecho |
+| | Modelos del curso: regresión logística, árbol, SVM lineal, Random Forest y MLP | Hecho |
+| | **LightGBM** compacto (E22), el mejor modelo individual | Hecho |
+| | Ensamble E32 (stacking con especialistas por tipo de fraude y CatBoost) | Hecho |
+| | Umbral de decisión elegido por costo (fraude perdido vs. revisar alertas) | Hecho |
+| | Prueba final en noviembre–diciembre, con reglas fijadas antes | Hecho |
+| | Búsqueda de hiperparámetros con Optuna | No se usó |
 | **Crédito** | Modelo de PD entrenado con **todos** los préstamos cerrados | Planeado |
 | | Pérdida esperada `PD × LGD × monto` y monto seguro por política | Planeado |
 | | Contraofertas *what-if* (monto, plazo) | Planeado |
@@ -189,20 +190,36 @@ prestar a alguien sin exceder el riesgo*. Imita decisiones pasadas del banco en 
 ## Resultados
 
 > [!IMPORTANT]
-> Las tablas están vacías a propósito. Se llenan en la última semana solo con resultados reproducibles
-> desde el repo (corrida de MLflow o script indicado en cada fila), con la misma partición y semilla
-> para todos los modelos.
+> Las tablas de crédito y del agente se llenan en la última semana, solo con resultados reproducibles
+> desde el repo. Las de fraude ya tienen resultados reales.
 
-### Fraude (IEEE-CIS, partición temporal)
+### Fraude (transacciones 2026, partición temporal)
 
-| Modelo | PR-AUC | ROC-AUC | Recall @ umbral elegido | Precisión @ umbral elegido | Fuente |
+**Prueba final en noviembre–diciembre**, meses que ningún modelo vio. Las reglas se fijaron antes de
+ejecutarla ([notebook](notebooks/TG54_prueba_final.ipynb)).
+
+| Modelo y regla | PR-AUC | ROC-AUC | Alertas al día | Fraudes detectados | Precisión | Costo total |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| **E32, umbral 0.020 (elegido)** | 0.182 | 0.863 | 71 | **283 de 352 (80%)** | 6.5% | **219 mil MXN** |
+| E32, cupo del 9.78% | 0.182 | 0.863 | 27 | 197 de 352 (56%) | 12.0% | 344 mil MXN |
+| E22 (LightGBM), cupo del 9.78% | 0.186 | 0.863 | 27 | 190 de 352 (54%) | 11.6% | 348 mil MXN |
+| Sin modelo | — | — | 0 | 0 | — | 1.08 millones MXN |
+
+El costo suma revisar alertas (unos 25 MXN cada una) y el fraude que se escapa, con supuestos públicos
+de una fintech mexicana ([revisión de umbrales](notebooks/TG54_revision_umbrales.ipynb), sección 5).
+
+**Validación en septiembre–octubre**, el mejor experimento de cada familia con el mismo cupo de 1,654
+alertas ([notebook maestro](notebooks/TG54_experimentos_fraude.ipynb), 37 experimentos).
+
+| Modelo | PR-AUC | ROC-AUC | Recall | Precisión | Experimento |
 |---|:---:|:---:|:---:|:---:|---|
-| Regresión logística | — | — | — | — | pendiente |
-| Árbol de decisión | — | — | — | — | pendiente |
-| KNN | — | — | — | — | pendiente |
-| SVC | — | — | — | — | pendiente |
-| Random Forest | — | — | — | — | pendiente |
-| **LightGBM (baseline)** | — | — | — | — | pendiente |
+| Árbol de decisión | 0.119 | 0.805 | 46.7% | 10.2% | E11 |
+| SVM lineal | 0.142 | 0.829 | 49.2% | 10.8% | E21 |
+| MLP | 0.149 | 0.824 | 46.1% | 10.1% | E19 |
+| Regresión logística | 0.162 | 0.835 | 50.6% | 11.1% | E04 |
+| Random Forest | 0.171 | 0.842 | 50.3% | 11.0% | E08 |
+| LightGBM compacto | **0.190** | **0.854** | 54.4% | 11.9% | E22 |
+| **Ensamble E32 (elegido)** | 0.188 | 0.853 | **56.4%** | **12.3%** | E32 |
 
 *Se usa PR-AUC como métrica guía porque la clase de fraude es minoritaria y la exactitud
 (accuracy) no informa nada útil en ese escenario.*
@@ -261,14 +278,14 @@ gantt
   o cerca están.
 - **Umbral por costo, no por 0.5.** En fraude, el punto de corte se elige según el costo relativo
   de un fraude no detectado frente a un cliente bloqueado sin razón.
-- **Muestreo estratificado para iterar.** IEEE-CIS es grande; para iterar en local se usa una
-  muestra que conserva la proporción real de fraude. Los resultados finales indican el tamaño usado.
+- **E32 elegido por fraudes detectados con el mismo cupo.** En AP empata con E22; la ventaja del
+  ensamble es pequeña y se confirmó en la prueba final.
 
 **Limitaciones conocidas**
 
 - Sesgo de rechazo en Lending Club (ver [monto seguro](#cómo-se-calcula-el-monto-seguro)).
-- Los datos de IEEE-CIS están anonimizados; muchas variables no tienen significado de negocio
-  explícito, lo que limita la interpretación de SHAP.
+- Los datos de fraude parecen sintéticos: todos los modelos se quedan cerca de 0.19 de PR-AUC. Los
+  costos del umbral son supuestos públicos aproximados, no cifras de una empresa real.
 - La LGD es una estimación agregada, no un modelo por cliente.
 - Quedan fuera de esta entrega la detección de anomalías, la segmentación de clientes, las señales
   de texto y las redes neuronales. Son trabajo futuro.
@@ -291,16 +308,15 @@ Comprueba el entorno:
 uv run --locked python -c "import pandas, sklearn, joblib; print('Entorno listo')"
 ```
 
-**Datos de fraude.** Descarga los archivos de
-[IEEE-CIS Fraud Detection](https://www.kaggle.com/competitions/ieee-fraud-detection/data) y
-colócalos en `data/raw/` con sus nombres originales:
+**Datos de fraude.** Coloca `credit_card_fraud_detection_2026.csv` en `data/raw/` (lo comparte el
+equipo; no se sube a git). Tiene 100,000 transacciones de 2026 con la etiqueta `is_fraud`.
 
-| Archivo | Uso |
-|---|---|
-| `train_transaction.csv` | Transacciones etiquetadas con `isFraud`. Base de la exploración y de la partición temporal. |
-| `train_identity.csv` | Datos de identidad, se unen por `TransactionID`. |
-| `test_transaction.csv`, `test_identity.csv` | Evaluación de Kaggle. La prueba interna se reserva dentro de `train_transaction.csv`. |
-| `sample_submission.csv` | Plantilla de entrega de la competencia. |
+**Modelo final de fraude.** Mide E32 en noviembre–diciembre, lo reentrena con todo 2026 y guarda
+`models/fraud_clf.joblib` y `models/model_card.json` (unos 10 minutos):
+
+```bash
+uv run python -m src.modelo_final_fraude
+```
 
 **Datos de crédito.** Pendiente. Se documentará al iniciar el dominio de crédito (Lending Club, préstamos cerrados).
 
@@ -347,7 +363,7 @@ tallyguard/
 |---|---|:---:|
 | Lenguaje y entorno | Python 3.12, uv | Hecho |
 | Datos y ML clásico | pandas, scikit-learn, joblib | Instalado |
-| Boosting y explicabilidad | LightGBM, SHAP | Planeado |
+| Boosting y explicabilidad | LightGBM, CatBoost (hecho); SHAP (planeado) | En progreso |
 | Calidad | pytest, ruff, GitHub Actions | Planeado |
 | Experimentos y modelos | MLflow | Planeado |
 | Servicio | FastAPI | Planeado |
@@ -365,8 +381,7 @@ Proyecto en equipo desarrollado como proyecto final del
 | Apolo | [OscarrGv](https://github.com/OscarrGv) |
 | Gustavo | [gossbosther](https://github.com/gossbosther) |
 
-**Datos:** [IEEE-CIS Fraud Detection](https://www.kaggle.com/competitions/ieee-fraud-detection)
-(Vesta Corporation e IEEE Computational Intelligence Society, vía Kaggle) y Lending Club Loan Data
+**Datos:** transacciones con tarjeta de 2026 (`credit_card_fraud_detection_2026.csv`) y Lending Club Loan Data
 (Kaggle). Cada dataset conserva su propia licencia y términos de uso.
 
 ## Licencia

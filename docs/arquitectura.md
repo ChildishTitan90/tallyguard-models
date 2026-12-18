@@ -36,11 +36,12 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    subgraph Fraude [Fraude · IEEE-CIS]
-        F1[Modelos del curso<br/>LogReg, Árbol, KNN, SVC, RF]
-        F2[LightGBM<br/>referencia]
-        F1 --> FS[fraud_clf.joblib]
-        F2 --> FS
+    subgraph Fraude [Fraude · transacciones 2026]
+        F1[Modelos del curso<br/>LogReg, Árbol, SVM, RF, MLP]
+        F2[LightGBM E22<br/>y CatBoost]
+        F1 --> E32[Ensamble E32]
+        F2 --> E32
+        E32 --> FS[fraud_clf.joblib]
     end
     subgraph Credito [Crédito · Lending Club]
         C1[Modelo PD<br/>préstamos cerrados]
@@ -72,8 +73,8 @@ flowchart LR
 | Entorno con `uv` | `pyproject.toml`, `uv.lock` | Hecho |
 | Estructura de carpetas | `data/ models/ notebooks/ src/ tests/` | Hecho |
 | Muestras chicas | `data/sample/` | Planeado (TG-53) |
-| Modelo simple `modelo-v0` | `src/tallyguard/fraude/` | Planeado (TG-54) |
+| Modelo de fraude E32 (entrenar, medir y guardar) | `src/modelo_final_fraude.py` | Hecho (TG-54) |
 | Función `evaluar()` | `src/tallyguard/evaluacion/` | Planeado |
 | MLflow | `src/tallyguard/tracking.py` | Planeado |
 | CI y release | `.github/workflows/` | Planeado |
-| Release `modelo-v1` | GitHub Releases | Planeado (30 dic) |
+| Release `modelo-v1` | GitHub Releases | Borrador con el modelo de fraude |
