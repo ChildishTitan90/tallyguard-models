@@ -10,3 +10,11 @@ dependencies = [
     "scikit-learn>=1.9.1",
     "xgboost>=3.4.1",
 ]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "matplotlib>=3.11.2",
+    "pyarrow>=26.0.1",
+    "seaborn>=0.13.2",
+]
