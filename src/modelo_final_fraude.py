@@ -89,6 +89,8 @@ def tarjeta(datos, metricas):
     """Datos mínimos para que la app use el modelo sin abrir los notebooks."""
     X = ef.entradas(datos)
     return {
+        "dominio": "fraude",
+        "nombre": "Modelo de fraude E32 · v1",
         "version": VERSION, "modelo": "E32", "fecha_entrenamiento": date.today().isoformat(),
         "descripcion": "Stacking de E22, E08, E04, cuatro especialistas por tipo de fraude y CatBoost",
         "protocolo": "TG54-fraude-2026-v1",
