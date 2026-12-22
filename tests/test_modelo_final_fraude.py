@@ -57,6 +57,8 @@ class PruebasModeloFinal(unittest.TestCase):
         with TemporaryDirectory() as carpeta:
             mf.guardar(ModeloFijo(), carpeta, tarjeta)
             leida = json.loads((Path(carpeta) / "model_card.json").read_text(encoding="utf-8"))
+            self.assertEqual(leida["dominio"], "fraude")
+            self.assertEqual(leida["nombre"], "Modelo de fraude E32 · v1")
             self.assertEqual(leida["version"], mf.VERSION)
             self.assertTrue((Path(carpeta) / "fraud_clf.joblib").is_file())
 
