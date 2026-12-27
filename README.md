@@ -8,7 +8,7 @@
 
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0B1F3A,100:1F6FEB&height=180&section=header&text=TallyGuard&fontSize=64&fontColor=ffffff&fontAlignY=38&desc=Copiloto%20bancario%20de%20fraude%20y%20cr%C3%A9dito&descSize=18&descAlignY=60" alt="TallyGuard" width="100%"/>
+<img src="docs/assets/banner.jpg" alt="TallyGuard: un agente para fraude y crédito que cita sus reglas. Guard, el mapache de fraude, y Tally, el búho de crédito, en su oficina" width="100%"/>
 
 **Un solo agente. Dos dominios críticos de la banca. Cero montos inventados.**
 
