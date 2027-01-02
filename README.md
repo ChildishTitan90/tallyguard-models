@@ -8,7 +8,7 @@
 
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0B1F3A,100:1F6FEB&height=180&section=header&text=TallyGuard&fontSize=64&fontColor=ffffff&fontAlignY=38&desc=Copiloto%20bancario%20de%20fraude%20y%20cr%C3%A9dito&descSize=18&descAlignY=60" alt="TallyGuard" width="100%"/>
+<img src="docs/assets/banner.jpg" alt="TallyGuard: un agente para fraude y crédito que cita sus reglas. Guard, el mapache de fraude, y Tally, el búho de crédito, en su oficina" width="100%"/>
 
 **Un solo agente. Dos dominios críticos de la banca. Cero montos inventados.**
 
@@ -33,7 +33,7 @@ orquestados por un agente con *tool calling* que cita la política del banco ant
 ---
 
 <div align="center">
-<img src="docs/assets/flujo-entrenamiento.svg" alt="Animación del diseño objetivo: los datos pasan por partición temporal, pipeline, entrenamiento y evaluación con MLflow, y el modelo se publica como release para la app" width="100%"/>
+<img src="docs/assets/flujo-entrenamiento.svg" alt="Animación: en fraude, las compras de 2026 se parten por mes, se prueban 37 experimentos, se elige el ensamble E32, se mide en noviembre y diciembre y sale en el release modelo-v1 que usa Guard. En crédito van 8 experimentos y falta elegir el modelo que usará Tally" width="100%"/>
 </div>
 
 > [!NOTE]
@@ -62,30 +62,9 @@ auditable.
 
 ## Arquitectura
 
-```mermaid
-flowchart LR
-    U([Analista]) --> UI[Página web Next.js<br/>repo TallyGuard]
-    UI --> API[FastAPI<br/>API REST]
-    API --> AG{{Agente LangGraph<br/>tool calling + guardrails}}
-
-    AG -->|"evaluar_riesgo_fraude()"| F[Modelo de fraude<br/>E32]
-    AG -->|"evaluar_solicitud_credito()"| PD[Modelo PD<br/>Lending Club]
-    AG -->|"simular_contraoferta_credito()"| EL[Motor de pérdida esperada<br/>PD × LGD × monto]
-    AG -->|"consultar_politica_bancaria()"| RAG[(PostgreSQL + pgvector<br/>búsqueda híbrida + reranker)]
-
-    PD --> EL
-    F --> X[SHAP<br/>explicaciones]
-    PD --> X
-
-    ML[(MLflow<br/>experimentos y modelos)] -.-> F
-    ML -.-> PD
-
-    subgraph Artefactos versionados
-        F
-        PD
-        EL
-    end
-```
+<div align="center">
+<img src="docs/assets/arquitectura.svg" alt="Arquitectura: el analista usa la página en Next.js, que llama al backend en FastAPI. El agente, con Guard y Tally, consulta el modelo de fraude E32, que llega del release de tallyguard-models, y el buscador del reglamento en PostgreSQL. El modelo de crédito está en experimentos y el monto seguro está planeado" width="100%"/>
+</div>
 
 ### Qué hace este repo
 
@@ -93,27 +72,7 @@ Este repo **solo entrena y publica modelos**. La app (web, API, agente) está en
 [`TallyGuard`](https://github.com/ChildishTitan90/TallyGuard) y descarga el release `modelo-vX`.
 Más diagramas (modelos que salen, CI y releases) en [`docs/arquitectura.md`](docs/arquitectura.md).
 
-```mermaid
-flowchart LR
-    D[(data/sample<br/>data/raw)] --> S[Partición temporal]
-    S --> P[Pipeline sin fuga]
-    P --> E[Entrenar]
-    E --> V["evaluar()"]
-    V --> M[(MLflow)]
-    E --> A[models/<br/>.joblib + model_card.json]
-    A --> R[[Release modelo-vX]]
-    R --> APP[Repo TallyGuard]
-```
-
-### Así se pretende que funcione
-
-> [!CAUTION]
-> **Maqueta.** El GIF muestra el flujo de trabajo objetivo. Los comandos son ilustrativos y no
-> hay métricas reales: se llenan con la corrida real.
-
-<div align="center">
-<img src="docs/assets/demo-maqueta.gif" alt="Maqueta de terminal: se entrena con la muestra, se evalúa, se registra en MLflow, se crea el tag modelo-v0 y la app descarga el modelo" width="85%"/>
-</div>
+El comando real para entrenar y guardar el modelo de fraude está en [Cómo correrlo](#cómo-correrlo).
 
 **Principios de arquitectura**
 
@@ -144,15 +103,15 @@ flowchart LR
 | | Contraofertas *what-if* (monto, plazo) | Planeado |
 | **Explicabilidad** | SHAP global y por predicción | Planeado |
 | **MLOps** | Seguimiento de experimentos y registro de modelos con MLflow | Planeado |
-| **Agente** | Agente en LangGraph con 4 herramientas tipadas | Planeado |
+| **Agente** | Agente en LangGraph con fraude y reglamento, en el repo TallyGuard; falta crédito | En progreso |
 | | RAG sobre políticas: búsqueda híbrida (texto completo + pgvector), reranker, RAG agéntico y cita obligatoria de regla y versión. Vive en el repo [TallyGuard](https://github.com/ChildishTitan90/TallyGuard/blob/main/docs/rag.md) | Planeado |
 | | Set de evaluación: el agente nunca inventa montos ni probabilidades | Planeado |
-| **Ingeniería** | Pruebas con `pytest` | Planeado |
-| | CI en GitHub Actions con `ruff` + `pytest` | Planeado |
-| | API con FastAPI | Planeado |
+| **Ingeniería** | Pruebas con `pytest` | Hecho |
+| | CI en GitHub Actions con `ruff` + `pytest` | Hecho |
+| | API de fraude con FastAPI, en el repo [TallyGuard](https://github.com/ChildishTitan90/TallyGuard) | Hecho |
 | | Contenedor Docker | Planeado · opcional |
 | | Demo pública en Hugging Face Spaces | Planeado · opcional |
-| | Video corto de demostración | Planeado |
+| | [Video corto de demostración](https://github.com/ChildishTitan90/TallyGuard/blob/main/docs/assets/demo-pagina.mp4) | Hecho |
 
 ## Cómo se calcula el monto seguro
 
@@ -245,29 +204,18 @@ Plan de trabajo hasta la entrega del **26 de enero de 2027**.
 
 | Semanas | Hasta | Entregable | Estado |
 |---|---|---|:---:|
-| **1–2** | 9 dic 2026 | Fraude v1: partición temporal, pipeline sin fuga, modelos del curso + LightGBM, pruebas con pytest y CI con ruff en GitHub Actions | En progreso |
-| **3–4** | 23 dic 2026 | Crédito: modelo de PD, pérdida esperada y monto seguro; explicaciones con SHAP en ambos dominios | Planeado |
-| **5–6** | 6 ene 2027 | MLflow para experimentos y registro de modelos; API con FastAPI | Planeado |
-| **7–8** | 20 ene 2027 | Agente en LangGraph y RAG con pgvector, con su set de evaluación | Planeado |
-| **Última** | 26 ene 2027 | Demo desplegado, README final con métricas reales y video corto | Planeado |
+| **1–2** | 9 dic 2026 | Fraude v1: partición temporal, pipeline sin fuga, modelos del curso + LightGBM, pruebas con pytest y CI con ruff en GitHub Actions | Hecho |
+| **3–4** | 23 dic 2026 | Crédito: modelo de PD, pérdida esperada y monto seguro; explicaciones con SHAP en ambos dominios | En progreso |
+| **5–6** | 6 ene 2027 | MLflow para experimentos y registro de modelos; API con FastAPI | En progreso |
+| **7–8** | 20 ene 2027 | Agente en LangGraph y RAG con pgvector, con su set de evaluación | En progreso |
+| **Última** | 26 ene 2027 | Demo desplegado, README final con métricas reales y video corto | En progreso |
 
 Opcionales si el calendario lo permite: Docker, demo en Hugging Face Spaces y búsqueda de
 hiperparámetros con Optuna.
 
-```mermaid
-gantt
-    title TallyGuard hasta la entrega
-    dateFormat YYYY-MM-DD
-    axisFormat %d %b
-    section Modelos
-    Fraude v1 + LightGBM + pytest y CI :a1, 2026-11-26, 2026-12-09
-    Crédito PD + pérdida esperada + SHAP :a2, after a1, 2026-12-23
-    section Plataforma
-    MLflow y FastAPI                   :a3, after a2, 2027-01-06
-    Agente LangGraph y RAG pgvector    :a4, after a3, 2027-01-20
-    section Entrega
-    Demo + README final + video :a5, after a4, 2027-01-26
-```
+<div align="center">
+<img src="docs/assets/cronograma.svg" alt="Cronograma con las fechas de la tabla: fraude está hecho; crédito, API y MLflow, agente y reglamento, y entrega están en progreso" width="100%"/>
+</div>
 
 ## Decisiones y limitaciones
 
